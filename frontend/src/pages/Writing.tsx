@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { PracticeNav } from '../components/PracticeNav'
 import HanziWriter, { type CharacterJson } from 'hanzi-writer'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowRight, Brush, Check, ChevronLeft, ChevronRight, Eye, Lightbulb, Pause, Play, RotateCcw, Search, Sparkles } from 'lucide-react'
@@ -45,10 +46,7 @@ export default function Writing() {
   const go = (i: number) => choose(list.join(''), i)
   const recent = Object.keys(written).reverse().slice(0,16)
   return <div className="page-stack writing">
-    <header className="page-title">
-      <div><h1>Luyện viết chữ Hán</h1><p>Xem thứ tự nét, rồi viết bằng chuột, ngón tay hoặc bút cảm ứng.</p></div>
-      <span className="ink-count"><Brush size={18} />Hôm nay · {day.writing} lượt viết</span>
-    </header>
+    <PracticeNav title="Luyện viết chữ Hán" description={'Hôm nay · ' + day.writing + ' lượt viết'} />
     <div className="studio">
       <Panel className="choose-word">
         <h2>Chọn chữ để viết</h2>
@@ -62,6 +60,11 @@ export default function Writing() {
       <section className="panel desk">
         <div className="modes">{modes.map(([key,title,Icon]) =>
           <button key={key} aria-pressed={mode === key} onClick={() => setMode(key)}><Icon size={17} />{title}</button>)}</div>
+        <div className="pair-move ink-step">
+          <Button variant="quiet" onClick={() => go((index+list.length-1)%list.length)}><ChevronLeft size={16} />Chữ trước</Button>
+          <strong>{index+1}/{list.length}</strong>
+          <Button variant="quiet" onClick={() => go((index+1)%list.length)}>Bỏ qua <ChevronRight size={16} /></Button>
+        </div>
         <Sheet key={char} char={char} mode={mode} change={setMode} next={() => go((index+1)%list.length)} />
       </section>
       <aside className="page-stack">

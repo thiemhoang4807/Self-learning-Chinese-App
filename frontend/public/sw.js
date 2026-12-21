@@ -1,4 +1,4 @@
-const cacheName = 'hoc-trung-studio-v3'
+const cacheName = 'hoc-trung-studio-v4'
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -15,7 +15,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    await Promise.all((await caches.keys()).filter(key => key.startsWith('hoc-trung-app-') && key !== cacheName).map(key => caches.delete(key)))
+    await Promise.all((await caches.keys()).filter(key => (key.startsWith('hoc-trung-app-') || key.startsWith('hoc-trung-studio-')) && key !== cacheName).map(key => caches.delete(key)))
     await self.clients.claim()
   })())
 })

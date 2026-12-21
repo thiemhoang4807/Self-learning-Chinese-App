@@ -1,9 +1,10 @@
+import { PracticeNav } from '../components/PracticeNav'
 import { record } from '../lib/activity'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AudioLines, Check, Headphones, Pause, Play, Repeat2, SkipBack, SkipForward } from 'lucide-react'
 import { Hanzi, Pinyin } from '../components/Experience'
-import { Button, Empty, ErrorNotice, Loading, PageTitle, Panel } from '../components/ui'
+import { Button, Empty, ErrorNotice, Loading, Panel } from '../components/ui'
 import { useAudio, usePreloadAudio } from '../hooks/useAudio'
 import { useResource } from '../hooks/useResource'
 import { api, errorMessage, reviewToken, withQuery } from '../lib/api'
@@ -21,7 +22,7 @@ export function Passive() {
   }))
 
   return <div className="page-stack">
-    <PageTitle title="Chế độ Học Lười" description="Nghe tiếng Trung, nhẩm nghĩa vài giây rồi xem thẻ." />
+    {!resource.data?.cards.length && <PracticeNav title="Nghe tự động" />}
     {resource.loading && <Loading label="Đang chuẩn bị danh sách phát…" />}
     <ErrorNotice message={resource.error} retry={resource.reload} />
     {resource.data && (resource.data.cards.length > 0 ? <Player cards={resource.data.cards} />
@@ -80,7 +81,13 @@ function Player({ cards }: { cards: Card[] }) {
 
   function move(step: number) {
     const next = index + step
-    if (!loop && (next < 0 || next >= cards.length)) return
+    if (!loop && next >= cards.length) {
+      stop()
+      setFinished(true)
+      setPlaying(false)
+      return
+    }
+    if (!loop && next < 0) return
     if ((next + cards.length) % cards.length === index && phase === 'audio') return
     stop()
     setFinished(false)
@@ -118,10 +125,11 @@ function Player({ cards }: { cards: Card[] }) {
 
   const playerLabel = playing ? 'Tạm dừng' : finished ? 'Nghe lại' : 'Phát'
   return <>
+    <PracticeNav title="Nghe tự động" description="Nhẩm nghĩa vài giây, rồi kiểm tra đáp án." onOpen={() => { stop(); setPlaying(false) }} />
     <Panel className="player">
       <div className="split"><strong><Headphones size={20} className="inline-icon" /> Danh sách nghe</strong><span>{index + 1} / {cards.length}</span></div>
       <div className="player-face" aria-live="polite">
-        {phase === 'revealed' ? <>
+        {finished ? <><h2>Hết danh sách nghe</h2><p>Đã nghe {heard.current.size}/{cards.length} thẻ · +{heard.current.size * 2} XP</p></> : phase === 'revealed' ? <>
           <Hanzi text={card.hanzi} className="focus-hanzi" />
           <Pinyin text={card.pinyin} />
           {card.han_viet && <span className="han-viet">{card.han_viet}</span>}
@@ -134,8 +142,13 @@ function Player({ cards }: { cards: Card[] }) {
       <div className="player-controls">
         <Button className="icon-button" variant="quiet" aria-label="Thẻ trước" title="Thẻ trước" disabled={!loop && index === 0} onClick={() => move(-1)}><SkipBack size={23} /></Button>
         <Button className="play-button" variant="primary" onClick={togglePlay} aria-label={playerLabel}>{playing ? <Pause size={25} /> : <Play size={25} />}{playerLabel}</Button>
-        <Button className="icon-button" variant="quiet" aria-label="Thẻ tiếp" title="Thẻ tiếp" disabled={!loop && index + 1 === cards.length} onClick={() => move(1)}><SkipForward size={23} /></Button>
+        <Button className="icon-button" variant="quiet" aria-label={!loop && index+1===cards.length ? 'Kết thúc lượt nghe' : 'Thẻ tiếp'} title="Bỏ qua" disabled={finished} onClick={() => move(1)}><SkipForward size={23} /></Button>
       </div>
+      {!finished && <div className="listen-shortcuts">
+        <Button variant="quiet" onClick={() => { stop(); setPlaying(false); setPhase(phase === 'revealed' ? 'audio' : 'revealed') }}>
+          {phase === 'revealed' ? 'Ẩn đáp án' : 'Xem đáp án'}</Button>
+        <Button variant="quiet" onClick={() => { stop(); setPhase('audio'); setPlaying(true) }}>Phát lại thẻ</Button>
+      </div>}
       <div className="player-settings">
         <label>Tốc độ
           <select value={rate} onChange={event => setRate(Number(event.target.value))}>
@@ -151,7 +164,7 @@ function Player({ cards }: { cards: Card[] }) {
       </div>
       <ErrorNotice message={audio.error} />
       <ErrorNotice message={error} />
-      <Button variant="quiet" disabled={marking || marked.includes(card.id)} onClick={() => void mark()}>
+      <Button variant="quiet" disabled={finished || marking || marked.includes(card.id)} onClick={() => void mark()}>
         {marked.includes(card.id) ? <><Check size={18} />Đã đánh dấu chưa nhớ</> : 'Đánh dấu chưa nhớ'}
       </Button>
     </Panel>

@@ -5,6 +5,8 @@ import { ExperienceProvider, useExperience } from './components/Experience'
 import { Button, Loading } from './components/ui'
 import { useJournal } from './hooks/useJournal'
 import panda from './art/panda.svg'
+import { Account } from './components/Account'
+import { browserEdition } from './lib/tutor'
 import { Home } from './pages/Home'
 import { Study } from './pages/Study'
 import { Passive } from './pages/Passive'
@@ -49,6 +51,7 @@ function Layout() {
         <Button className="icon-button" variant="quiet" aria-label={themeLabel} title={themeLabel} onClick={toggleTheme}>
           {preferences.theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
         </Button>
+        {browserEdition && <Account />}
       </div>
     </div></header>
     <main className={'main-content' + (study ? ' main-study' : '')} id="main"><Outlet /></main>

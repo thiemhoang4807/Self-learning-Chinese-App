@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { moduleUrl } from './load-module.mjs'
 
 const { characters, daily, starters, writingUrl } = await import(await moduleUrl('lib/hanzi.ts'))
-const { earn, emptyJournal, summarize, weekOf } = await import(await moduleUrl('lib/activity.ts'))
+const { earn, emptyJournal, summarize, weekOf } = await import(await moduleUrl('lib/activity.ts', { './profile': await moduleUrl('lib/profile.ts') }))
 const catalog = JSON.parse(readFileSync(new URL('../src/browser/catalog.json', import.meta.url)))
 
 test('deduplicates Han characters and discards punctuation, latin letters and digits', () => {

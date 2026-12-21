@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.3.1",
+    "@vercel/blob": "^3.0.0",
     "hanzi-writer": "^3.7.3",
     "idb-keyval": "^6.3.0",
     "lucide-react": "^0.468.0",

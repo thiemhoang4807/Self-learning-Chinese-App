@@ -1,3 +1,4 @@
+import { changedLocally, practiceKey, scoped } from '../lib/profile'
 import { get, set, update } from 'idb-keyval'
 import { z } from 'zod'
 import type { RequestOptions } from '../lib/api'
@@ -35,7 +36,7 @@ const schema = z.object({
   sources:z.array(source), stories:z.array(history),
   preferences:z.object({theme:z.enum(['light','dark']), pinyin:z.boolean()}).nullable(),
 })
-const backupSchema = z.object({
+export const backupSchema = z.object({
   format:z.literal('hoc-trung-web-v1'), data:schema,
   journal:z.object({
     goal:id, best:count, characters:z.record(z.string().regex(/^\p{Script=Han}$/u),count),
@@ -46,22 +47,27 @@ export type Store = z.infer<typeof schema>
 export function emptyStore(): Store {
   return { pairs:[],words:{}, patterns:{}, sentences:{}, cards:{}, sources:[], stories:[], reviews:[], preferences:null }
 }
-const key = 'hoc-trung-web-v1'
+export const format = 'hoc-trung-web-v1'
+const key = scoped(format)
 export const read = async () => (await get<Store>(key)) ?? emptyStore()
 
 // Serialize read/modify/write in a single IndexedDB transaction, including across tabs.
 export async function mutate<T>(change: (store: Store) => T) {
   let result!: T
+  let dirty = false
   await update<Store>(key, old => {
     const data = old ?? emptyStore()
+    const before = JSON.stringify(data)
     result = change(data)
+    dirty = before !== JSON.stringify(data)
     return data
   })
+  if (dirty) changedLocally()
   return result
 }
 
 export async function backup(path:string, options:RequestOptions) {
-  if (path === '/backup/export') return Response.json({ format:key, data:await read(), journal:journal() })
+  if (path === '/backup/export') return Response.json({ format, data:await read(), journal:journal() })
   const file = (options.body as FormData).get('file')
   if (!(file instanceof File) || file.size > 32*1024*1024) throw new ApiError(422,'Chọn tệp sao lưu web tối đa 32 MB.')
   let parsed
@@ -69,6 +75,7 @@ export async function backup(path:string, options:RequestOptions) {
   catch { throw new ApiError(422,'Tệp không hợp lệ. Hãy chọn bản sao lưu JSON từ phiên bản web Học Trung.') }
   const { data } = parsed
   await set(key,data)
+  localStorage.removeItem(scoped(practiceKey))
   saveJournal(parsed.journal)
   return Response.json({words_created:Object.keys(data.words).length,words_updated:0,sources_created:data.sources.length,
     sources_updated:0,cards_created:Object.keys(data.cards).length,cards_updated:0,reviews_added:data.reviews.length,

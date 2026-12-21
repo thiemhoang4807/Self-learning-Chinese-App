@@ -1,3 +1,5 @@
+import { changedLocally, scoped } from './profile'
+
 export type Activity = 'cards' | 'writing' | 'listening' | 'pairs'
 export const points = { cards: 5, writing: 10, listening: 2, pairs: 15 }
 export type Day = Record<Activity, number>
@@ -44,7 +46,7 @@ export function summarize(state: Journal, date: Date) {
   return { day, today: xp(day), streak, total, key, week: weekOf(date), level: Math.floor(total/200) + 1 }
 }
 
-export const journalKey = 'hoc-trung.activity.1'
+export const journalKey = scoped('hoc-trung.activity.1')
 const changed = 'hoc-trung:activity'
 let memory: Journal | undefined
 export function journal() {
@@ -60,6 +62,7 @@ export function saveJournal(state: Journal) {
     localStorage.setItem(journalKey, JSON.stringify(state))
     memory = undefined
   } catch { memory = state }
+  changedLocally()
   window.dispatchEvent(new Event(changed))
 }
 export function record(type: Activity, character?: string, combo?: number) {

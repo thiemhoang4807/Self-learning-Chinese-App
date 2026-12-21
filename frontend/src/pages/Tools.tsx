@@ -1,11 +1,13 @@
+import { PracticeNav } from '../components/PracticeNav'
 import { tutorActive } from '../lib/tutor'
-import { useState } from 'react'
+import { scoped } from '../lib/profile'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BookOpenText, Check, GitCompareArrows, PencilLine, RefreshCw, Sparkles } from 'lucide-react'
 import { Link, NavLink, Route, Routes } from 'react-router-dom'
 import { Hanzi, useExperience } from '../components/Experience'
 import { PairClozeQuestions } from '../components/PairClozeQuestions'
-import { Button, Empty, ErrorNotice, Loading, PageTitle, Panel } from '../components/ui'
+import { Button, Empty, ErrorNotice, Loading, Panel } from '../components/ui'
 import { useResource } from '../hooks/useResource'
 import { api, errorMessage, queueItems, withQuery } from '../lib/api'
 import type { PageResult, Pair, StoryAttempt, Word } from '../types'
@@ -19,7 +21,7 @@ const tools = [
 
 export function Tools() {
   return <div className="page-stack">
-    <PageTitle title="Luyện HSK 4–5" />
+    <PracticeNav title="Luyện HSK 4–5" />
     <nav className="tool-nav" aria-label="Các bài luyện HSK">
       {tools.map(({ route, title, icon: Icon }) => <NavLink key={route} to={route}>
         <Icon size={19} />{title}
@@ -96,6 +98,11 @@ function Confusables() {
             {pairs.map(value => <option key={value.id} value={value.id}>{value.word_a} / {value.word_b}</option>)}
           </select>
         </label>
+        {pairs.length > 1 && <div className="pair-move">
+          <Button onClick={() => setSelectedPair(pairs[(pairs.indexOf(pair)+pairs.length-1)%pairs.length].id)}>Cặp trước</Button>
+          <b>{pairs.indexOf(pair)+1}/{pairs.length}</b>
+          <Button onClick={() => setSelectedPair(pairs[(pairs.indexOf(pair)+1)%pairs.length].id)}>Cặp tiếp →</Button>
+        </div>}
         <PairExercise key={pair.id} pair={pair} />
         <Button variant="quiet" className="mt-3" disabled={queueing || queued.includes(pair.id)} onClick={() => void queuePair()}>
           {queued.includes(pair.id) ? 'Đã thêm vào hàng đợi ôn' : 'Thêm cặp từ vào hàng đợi ôn'}
@@ -146,22 +153,31 @@ function WordPicker({ label, selected, other, onPick }: { label: string; selecte
 }
 
 function Story() {
-  const targets = useResource<{ words: string[] }>('/ai/story/words')
+  const [draft, setDraft] = useState<{text: string, words: string[]} | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem(scoped('study-story')) || 'null') }
+    catch { return null }
+  })
+  const targets = useResource<{ words: string[] }>(draft ? null : '/ai/story/words')
   const history = useResource<StoryAttempt[]>('/ai/story')
   const { notify } = useExperience()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(draft?.text || '')
   const [attempt, setAttempt] = useState<StoryAttempt | null>(null)
   const [openAttempt, setOpenAttempt] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const count = Array.from(text).filter(character => !/\s/u.test(character)).length
-  const words = targets.data?.words ?? []
+  const words = draft?.words ?? targets.data?.words ?? []
+  useEffect(() => {
+    if (attempt || !text) sessionStorage.removeItem(scoped('study-story'))
+    else if (words.length) sessionStorage.setItem(scoped('study-story'), JSON.stringify({ text, words }))
+  }, [text, words, attempt])
   const matched = words.filter(word => text.includes(word)).length
 
   function reroll() {
     setAttempt(null)
     setError('')
-    targets.reload()
+    if (draft) setDraft(null)
+    else targets.reload()
   }
 
   async function grade(event: FormEvent<HTMLFormElement>) {
@@ -196,9 +212,9 @@ function Story() {
         </div>
         <div>
           <label>Đoạn văn của bạn
-            <textarea lang="zh-Hans" className="story-input" value={text} maxLength={2000} rows={6} onChange={event => setText(event.target.value)} />
+            <textarea lang="zh-Hans" className="story-input" value={text} maxLength={2000} rows={6} onChange={event => { setText(event.target.value); setAttempt(null) }} />
           </label>
-          <div className="split count-line"><span>{matched}/5 từ đã dùng</span><span>{count} chữ</span></div>
+          <div className="split count-line"><span>{matched}/5 từ đã dùng</span><span>{count} chữ{text && !attempt ? ' · Đã lưu nháp trong thẻ này' : ''}</span></div>
         </div>
         <div className="actions">
           <Button variant="primary" type="submit" disabled={!text.trim() || busy}><Sparkles size={18} />{busy ? 'Đang kiểm tra…' : tutorActive() ? 'Chấm bài viết' : 'Kiểm tra 5 từ và lưu'}</Button>

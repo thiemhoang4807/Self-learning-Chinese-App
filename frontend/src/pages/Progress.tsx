@@ -1,3 +1,4 @@
+import { Account } from '../components/Account'
 import { browserEdition } from '../lib/tutor'
 import { Tutor } from '../components/Tutor'
 import { useState } from 'react'
@@ -20,6 +21,7 @@ export function Progress() {
   const [level, setLevel] = useState<number | null>(null)
   return <div className="page-stack">
     <PageTitle title="Tiến độ học tập" />
+    {browserEdition && <Account panel />}
     <Milestones />
     {resource.loading && <Loading />}
     <ErrorNotice message={resource.error} retry={resource.reload} />
@@ -148,7 +150,7 @@ function PreferencesPanel({ onRestored }: { onRestored: () => void }) {
     </div>
     <ErrorNotice message={preferenceError && 'Chưa đồng bộ được cài đặt. ' + preferenceError}
       retry={() => { void flushPreferences().catch(() => {}) }} />
-    {browserEdition ? <><p className="info-strip">Dữ liệu học lưu tại trình duyệt này. Tải bản sao lưu trước khi xóa dữ liệu hoặc chuyển máy.</p><Tutor /></> : <>
+    {browserEdition ? <Tutor /> : <>
     <div className="setting-row">
       <div><h3>Cơ sở dữ liệu</h3>
         {resource.data && <p>

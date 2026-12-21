@@ -5,10 +5,19 @@ import App from './App'
 import '@fontsource-variable/nunito'
 import './styles.css'
 import './studio.css'
+import './practice.css'
+import { browserEdition } from './lib/tutor'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode><BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></BrowserRouter></StrictMode>,
-)
+async function boot() {
+  if (browserEdition) {
+    const { startSync } = await import('./browser/sync')
+    await startSync()
+  }
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode><BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><App /></BrowserRouter></StrictMode>,
+  )
+}
+void boot()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

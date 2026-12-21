@@ -58,6 +58,6 @@ export function Milestones() {
     <div className="awards">{awards.map(([label,value,limit,unit]) => <div key={label} className={value >= limit ? 'unlocked' : ''}>
       <Trophy size={24} /><strong>{label}</strong><small>{value}/{limit} {unit}</small>
     </div>)}</div>
-    <p className="small muted">Điểm, huy hiệu và lịch luyện viết được lưu trên trình duyệt này. Học lại sau khi nghỉ vẫn giữ nguyên điểm.</p>
+    <p className="small muted">Nghỉ một ngày vẫn giữ nguyên XP. Quay lại với một thẻ hoặc một chữ cũng tính là học hôm nay.</p>
   </Panel>
 }
