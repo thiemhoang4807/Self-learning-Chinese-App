@@ -1,0 +1,10 @@
+/*
+!/frontend/
+!/frontend/**
+frontend/.env*
+frontend/.vercel/
+frontend/dist/
+frontend/node_modules/
+frontend/public/strokes-v2/
+frontend/tests/
+frontend/*.log

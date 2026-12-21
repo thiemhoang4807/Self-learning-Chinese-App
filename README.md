@@ -4,6 +4,21 @@
 
 Ứng dụng dùng khung **HSK 2.0** theo yêu cầu, với mục tiêu 2.500 mục từ HSK 1–5 và bài viết kiểu câu 99. Chinese Testing International công bố triển khai HSK 3.0 từ ngày 13/12/2026. Bạn có thể đối chiếu thể thức và đề cương của kỳ thi mình đăng ký. [Thông báo của CTI](https://old.chinesetest.cn/gonewcontent.do?flag=kdnew&id=51336883)
 
+## Học trên Vercel
+
+Mở [Self-Chinese Learning](https://self-chinese-learning.vercel.app). Bản web dùng IndexedDB cho kho học và FSRS, localStorage cho XP, lịch luyện viết và mục tiêu. Mỗi trình duyệt có dữ liệu riêng. Trong **Tiến độ → Sao lưu và khôi phục dữ liệu**, tải JSON trước khi chuyển máy hoặc xóa dữ liệu trang. Nhập JSON của phiên bản web sẽ thay thế dữ liệu đang có. Bản sao lưu PostgreSQL dùng định dạng riêng.
+
+- Trong **Luyện viết**, nhập một chữ hoặc từ, chẳng hạn [你好](https://self-chinese-learning.vercel.app/luyen-viet?chu=你好). Chọn **Xem mẫu** để xem chậm, bấm từng hình nhỏ để xem lại một nét. **Viết theo** chỉ điểm đặt bút và nét tiếp theo. **Tự viết** ẩn chữ mẫu. Dùng chuột hoặc cảm ứng. Mỗi chữ viết hoàn chỉnh được 10 XP.
+- Mục tiêu mặc định 50 XP tương ứng 8 thẻ ôn và 1 lượt viết. Có thể điều chỉnh bằng biểu tượng bút chì. Một ván **Ghép đôi** đạt 15 XP. Lịch học dùng ngày trên thiết bị.
+- **Tiến độ → Gia sư Gemini** nhận mã truy cập riêng của chủ trang. Khóa Google chỉ đặt ở máy chủ. Phiên mở khóa dùng cookie HttpOnly hạn 30 ngày. Chọn **Khóa lại** trên thiết bị dùng chung. Chức năng AI gửi bài hoặc tài liệu đã chọn đến Google. Phát âm gửi phần chữ cần đọc tới dịch vụ TTS và có phương án dự phòng bằng giọng thiết bị.
+- Bản web đọc văn bản, TXT và CSV (mỗi dòng có thể ghi `苹果,quả táo`). Khi bật Gemini, web có thể trích tối đa 30 từ từ văn bản, ảnh hoặc PDF nhỏ hơn 3 MB và hỗ trợ chấm bài, ví dụ, cặp từ và gợi ý nghĩa. Nếu chưa mở khóa, bài dịch so với câu mẫu và bài viết chỉ đếm từ mục tiêu. Dùng bản máy chủ riêng bên dưới để nạp Word, Excel, PowerPoint, tài liệu dài và lưu lịch ôn tập trung.
+
+### Cấu hình và dữ liệu
+
+Trong Vercel đặt thư mục gốc là `frontend`, build bằng `npm run build:web`, đầu ra `dist`. Hai biến bí mật Production là `GEMINI_API_KEY` và `HOC_TRUNG_ACCESS_CODE` (mã ngẫu nhiên riêng ít nhất 16 ký tự). Tùy chọn `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Sau khi đổi các biến, triển khai lại. Để chạy thử giao diện độc lập trong `frontend` dùng `npm ci`, `npm run build:web`, `npm run preview`. Vite preview chuyển các đường dẫn API tới máy chủ cục bộ. Để chạy các hàm AI và TTS của bản web cần Vercel Functions.
+
+Chạy `python scripts/export_web_catalog.py` từ gốc dự án bằng môi trường Python đã cài thư viện backend khi sửa seed. Script tạo SQLite mới trong bộ nhớ và xuất danh mục công khai `frontend/src/browser/catalog.json`. Danh mục có nghĩa tiếng Việt cho HSK 1–3, một phần HSK 4–5 và từ bổ sung. Dữ liệu nét của [Hanzi Writer](https://hanziwriter.org/) do Make Me a Hanzi cung cấp theo [Arphic Public License](https://self-chinese-learning.vercel.app/strokes-v2/ARPHICPL.TXT). Bước prebuild chia 9.574 chữ thành 256 tệp để tải theo nhu cầu.
+
 ## Chạy bằng Docker Compose
 
 Cần Docker với Compose v2. Mở terminal ở thư mục gốc của dự án.

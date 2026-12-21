@@ -1,3 +1,4 @@
+import { tutorActive } from '../lib/tutor'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { BookOpenText, Check, GitCompareArrows, PencilLine, RefreshCw, Sparkles } from 'lucide-react'
@@ -102,7 +103,7 @@ function Confusables() {
       </>}
     </Panel>
 
-    <Panel title="Tạo cặp từ của bạn">
+    {tutorActive() && <Panel title="Tạo cặp từ của bạn">
       <form className="page-stack" onSubmit={event => void generate(event)}>
         <div className="form-grid">
           <WordPicker label="Từ thứ nhất" selected={wordA} other={wordB?.id} onPick={setWordA} />
@@ -111,7 +112,7 @@ function Confusables() {
         <div className="actions"><Button type="submit" variant="primary" disabled={busy || !wordA || !wordB}><Sparkles size={18} />{busy ? 'Đang phân tích…' : 'So sánh bằng Gemini'}</Button></div>
       </form>
       <ErrorNotice message={error} />
-    </Panel>
+    </Panel>}
   </div>
 }
 
@@ -184,6 +185,7 @@ function Story() {
   return <div className="page-stack">
     <Panel title="5 từ thành truyện">
       <p>Viết một đoạn tiếng Trung khoảng 60–100 chữ và dùng cả 5 từ dưới đây.</p>
+      {!tutorActive() && <p className="info-strip">Điểm dựa trên số từ đã dùng. Mở khóa Gemini ở Tiến độ để nhận xét ngữ pháp.</p>}
       {targets.loading && <Loading label="Đang chọn từ…" />}
       <ErrorNotice message={targets.error} retry={targets.reload} />
       {words.length === 5 && <form className="page-stack" onSubmit={event => void grade(event)}>
@@ -199,7 +201,7 @@ function Story() {
           <div className="split count-line"><span>{matched}/5 từ đã dùng</span><span>{count} chữ</span></div>
         </div>
         <div className="actions">
-          <Button variant="primary" type="submit" disabled={!text.trim() || busy}><Sparkles size={18} />{busy ? 'Đang chấm bài…' : 'Chấm bài viết'}</Button>
+          <Button variant="primary" type="submit" disabled={!text.trim() || busy}><Sparkles size={18} />{busy ? 'Đang kiểm tra…' : tutorActive() ? 'Chấm bài viết' : 'Kiểm tra 5 từ và lưu'}</Button>
           <Button disabled={busy} onClick={reroll}><RefreshCw size={18} />Đổi bộ từ</Button>
         </div>
       </form>}
@@ -227,7 +229,7 @@ function StoryFeedback({ attempt, title, showText }: { attempt: StoryAttempt; ti
   return <Panel>
     <div className="split score-heading"><h2>{title}</h2><strong>{attempt.score}/100</strong></div>
     {showText && <p className="story-text"><Hanzi text={attempt.text} /></p>}
-    <div className="feedback-sections">
+    {!attempt.feedback.rewrite_hanzi ? <p>Đã dùng {attempt.score/20}/5 từ. Bài này chỉ kiểm tra số từ xuất hiện.</p> : <div className="feedback-sections">
       <section><h3>Cách dùng từ</h3>
         {attempt.feedback.usage.map(entry => <div className="usage-row" key={entry.word}>
           <span className={'status ' + (entry.correct ? 'status-mastered' : 'status-learning')}>{entry.correct ? 'Dùng đúng' : 'Cần xem lại'}</span>
@@ -237,6 +239,6 @@ function StoryFeedback({ attempt, title, showText }: { attempt: StoryAttempt; ti
       <section><h3>Ngữ pháp</h3><p>{attempt.feedback.grammar_vi}</p></section>
       <section><h3>Độ tự nhiên</h3><p>{attempt.feedback.naturalness_vi}</p></section>
       <section className="feedback"><h3>Đoạn viết gợi ý</h3><Hanzi text={attempt.feedback.rewrite_hanzi} /></section>
-    </div>
+    </div>}
   </Panel>
 }

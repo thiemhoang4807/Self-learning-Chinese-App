@@ -1,3 +1,4 @@
+import { browserEdition, tutorActive } from '../lib/tutor'
 import { useEffect, useRef, useState } from 'react'
 import type { DragEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -10,7 +11,7 @@ import { api, errorMessage, withQuery } from '../lib/api'
 import type { Source, SourceType, StagedPattern, StagedSentence, StagedWord, Staging } from '../types'
 
 const accepted = '.png,.jpg,.jpeg,.webp,.pdf,.pptx,.ppt,.docx,.doc,.xlsx,.csv,.txt'
-const acceptedSet = new Set(accepted.split(','))
+
 const sourceLabels: Record<SourceType, string> = {
   image: 'Ảnh', pdf: 'PDF', pptx: 'Trang chiếu', docx: 'Văn bản',
   xlsx: 'Bảng tính', text: 'Tệp văn bản', paste: 'Văn bản đã dán',
@@ -30,6 +31,7 @@ function dateLabel(isoDate: string) {
 }
 
 export function Ingest() {
+  const formats = browserEdition ? (tutorActive() ? '.png,.jpg,.jpeg,.webp,.pdf,.csv,.txt' : '.csv,.txt') : accepted
   const sources = useResource<Source[]>('/ingestion/sources')
   const { notify } = useExperience()
   const [staging, setStaging] = useState<Staging | null>(null)
@@ -50,7 +52,7 @@ export function Ingest() {
     if (typeof input === 'string' && !input.trim()) return
     if (input instanceof File) {
       const extension = input.name.toLowerCase().match(/\.[^.]+$/)?.[0]
-      if (!extension || !acceptedSet.has(extension)) {
+      if (!extension || !formats.split(',').includes(extension)) {
         setError('Định dạng tệp này chưa được hỗ trợ. Bạn chọn một định dạng trong danh sách bên dưới nhé.')
         return
       }
@@ -171,21 +173,21 @@ export function Ingest() {
     total + staging[group].filter((_, index) => !excluded.has(rowKey(group, index))).length, 0) : 0
 
   return <div className="page-stack">
-    <PageTitle title="Nạp tài liệu" description="Đưa ảnh chụp, trang chiếu hoặc văn bản vào kho ôn." />
+    <PageTitle title="Nạp tài liệu" description={browserEdition ? "Nạp từ vựng vào kho ôn. Mỗi dòng có thể ghi chữ Hán, dấu phẩy và nghĩa tiếng Việt." : "Đưa ảnh chụp, trang chiếu hoặc văn bản vào kho ôn."} />
     {!staging && <Panel className="upload-panel">
       <div className={'dropzone' + (dragging ? ' drag-active' : '')}
         onDragOver={event => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={drop}>
         <span className="feature-icon"><UploadCloud size={25} /></span>
         <h2>Thả tệp vào đây</h2>
-        <p>Hoặc nhấn <kbd>Ctrl</kbd> <kbd>V</kbd> để nạp ảnh chụp và văn bản đã sao chép.</p>
-        <input type="file" ref={picker} accept={accepted} className="sr-only" aria-label="Chọn tệp tài liệu"
+        <p>Hoặc nhấn <kbd>Ctrl</kbd> <kbd>V</kbd> để nạp nội dung đã sao chép.</p>
+        <input type="file" ref={picker} accept={formats} className="sr-only" aria-label="Chọn tệp tài liệu"
           disabled={busy} onChange={event => {
             const file = event.target.files?.[0]
             if (file) void extract(file)
             event.target.value = ''
           }} />
         <Button variant="primary" onClick={() => picker.current?.click()} disabled={busy}><HardDriveUpload size={19} />Chọn tệp</Button>
-        <span className="muted small">Ảnh PNG, JPG, WebP · PDF · PowerPoint · Word · Excel · CSV · TXT</span>
+        <span className="muted small">{browserEdition ? (tutorActive() ? 'Ảnh, PDF tối đa 3 MB · TXT, CSV · Gửi đến Gemini khi trích xuất' : 'CSV, TXT tối đa 1 MB · Mở khóa Gemini ở Tiến độ để nạp ảnh hoặc PDF') : 'Ảnh PNG, JPG, WebP · PDF · PowerPoint · Word · Excel · CSV · TXT'}</span>
       </div>
       <form className="paste-form" onSubmit={event => { event.preventDefault(); void extract(pasted) }}>
         <label>Văn bản để trích xuất

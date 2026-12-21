@@ -1,3 +1,4 @@
+import { browserEdition } from '../lib/tutor'
 import { useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import type { BackupRestore } from '../types'
@@ -79,7 +80,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   }
 
   return <Panel title="Sao lưu và khôi phục dữ liệu">
-    <p>Lưu từ vựng, nguồn tài liệu, lịch sử ôn, bài viết và cài đặt học vào một tệp JSON.</p>
+    <p>Lưu từ vựng, nguồn tài liệu, lịch sử ôn, bài viết và cài đặt học vào một tệp JSON. {browserEdition && 'Bao gồm XP và lịch luyện viết. Tệp dùng riêng cho phiên bản web.'}</p>
     <div className="actions">
       <Button variant="primary" disabled={task !== null} onClick={() => void download()}><Download size={18} />
         {task === 'export' ? 'Đang chuẩn bị bản sao lưu…' : 'Tải bản sao lưu (.json)'}
@@ -103,7 +104,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
     </section>}
     {file && <Modal title="Khôi phục dữ liệu học" busy={task === 'import'} onClose={() => setFile(null)}>
       <p>Tệp đã chọn <strong>{file.name}</strong></p>
-      <p>Dữ liệu trong tệp sẽ được gộp vào kho. Tiến độ ôn mới hơn được ưu tiên khi có dữ liệu trùng.</p>
+      <p>{browserEdition ? 'Thao tác này thay thế toàn bộ dữ liệu học trên trình duyệt bằng bản sao lưu web. Hãy tải bản hiện tại trước nếu cần giữ lại.' : 'Dữ liệu trong tệp sẽ được gộp vào kho. Tiến độ ôn mới hơn được ưu tiên khi có dữ liệu trùng.'}</p>
       <ErrorNotice message={restoreError} />
       <div className="actions">
         <Button variant="primary" disabled={task !== null} onClick={() => void restore()}>{task === 'import' ? 'Đang khôi phục…' : 'Xác nhận khôi phục'}</Button>

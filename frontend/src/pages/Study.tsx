@@ -9,6 +9,11 @@ import { Button, Empty, ErrorNotice, Loading, Notice, PageTitle, Panel, Speaker 
 import { useAudio, usePreloadAudio } from '../hooks/useAudio'
 import { useResource } from '../hooks/useResource'
 import { api, errorMessage, reviewToken, withQuery } from '../lib/api'
+import { Lookup } from '../components/Lookup'
+import { tutorActive } from '../lib/tutor'
+import { record } from '../lib/activity'
+import { writingUrl } from '../lib/hanzi'
+import { Brush } from 'lucide-react'
 import type { Card, DrillMode, Pattern, Rating, ReverseFeedback, Sentence, Word } from '../types'
 
 const labels: Record<DrillMode, string> = {
@@ -75,6 +80,7 @@ function StudySession({ cards: initialCards, onRestart }: { cards: Card[]; onRes
     try {
       const { cardId, ...body } = input
       await api('/study/cards/' + cardId + '/review', { body })
+      record('cards')
       setUnsaved(null)
     } catch (cause) {
       setUnsaved(input)
@@ -148,6 +154,7 @@ function StudySession({ cards: initialCards, onRestart }: { cards: Card[]; onRes
       : <Panel className="session-done">
         <span className="feature-icon"><Check size={24} /></span>
         <h2>{cards.length ? 'Bạn đã ôn ' + cards.length + ' thẻ' : 'Không còn thẻ trong buổi ôn'}</h2>
+        {!saving && !unsaved && index > 0 && <p className="ink-count">+{index*5} XP · Thêm một bước tiến hôm nay!</p>}
         {saving && <Loading label="Đang lưu kết quả…" />}
         <div className="actions">
           <Link className="button button-primary" to="/">Về Học hôm nay</Link>
@@ -225,6 +232,11 @@ function ReviewCard({ card, onRate, ratingDisabled, onWordSaved, onPatternSaved,
   async function submit(value: string) {
     if (!value.trim() || busy || revealed) return
     setError('')
+    if (mode === 'reverse' && !tutorActive()) {
+      setCorrect(normalizeHanzi(value) === normalizeHanzi(card.answer || card.hanzi))
+      setRevealed(true)
+      return
+    }
     if (mode === 'reverse') {
       if (card.sentence_id === null) {
         setError('Thẻ này chưa có câu mẫu để chấm.')
@@ -321,18 +333,22 @@ function ReviewCard({ card, onRate, ratingDisabled, onWordSaved, onPatternSaved,
         {card.tiles.length > 0 && <div className="choices">
           {card.tiles.map((tile, index) => <Button key={index} onClick={() => setInput(value => value + tile)}><Hanzi text={tile} linked={false} /></Button>)}
         </div>}
-        <Button type="submit" variant="primary" disabled={!input.trim() || busy}>{busy ? 'Đang chấm câu…' : 'Chấm câu'}</Button>
+        <Button type="submit" variant="primary" disabled={!input.trim() || busy}>{busy ? 'Đang chấm câu…' : tutorActive() ? 'Chấm câu' : 'So với câu mẫu'}</Button>
       </form>}
 
       {revealed && <div className="revealed-face">
         {correct !== null && <p className={'answer-result ' + (correct ? 'answer-correct' : 'answer-incorrect')}>
-          {correct ? <Check size={18} /> : <X size={18} />}{correct ? 'Đúng rồi' : 'Cùng xem lại đáp án'}
+          {correct ? <Check size={18} /> : <X size={18} />}{correct ? 'Đúng rồi' : mode === 'reverse' ? 'Khác câu mẫu. Cách dịch khác vẫn có thể đúng.' : 'Cùng xem lại đáp án'}
         </p>}
         <Hanzi className={'focus-hanzi' + (listening || mode === 'confusable' ? ' transcript' : '')} text={card.hanzi || card.answer} />
         <Pinyin text={card.pinyin} visible={pinyinVisible} />
         {card.answer && card.answer !== card.hanzi && mode === 'cloze' && <div className="detail-line"><strong>Từ cần điền</strong><Hanzi text={card.answer} /></div>}
         {card.han_viet && <div className="detail-line"><strong>Âm Hán Việt</strong><span>{card.han_viet}</span></div>}
         {card.meaning_vi && <p className="answer-meaning">{card.meaning_vi}</p>}
+        {!card.meaning_vi && card.item_type === 'word' && <>
+          <p className="muted">Chưa có nghĩa tiếng Việt. Bạn có thể bổ sung khi sửa từ.</p>
+          <Lookup id={card.item_id} word={card.answer || card.hanzi} saved={onWordSaved} />
+        </>}
         {card.usage_note_vi && <p className="muted">{card.usage_note_vi}</p>}
         {card.mnemonic_vi && <p className="mnemonic">{card.mnemonic_vi}</p>}
         {feedback && <div className="feedback">
@@ -352,6 +368,7 @@ function ReviewCard({ card, onRate, ratingDisabled, onWordSaved, onPatternSaved,
           </div>)}
         </details>}
         <div className="actions">
+          {card.item_type === 'word' && <Link className="button" to={writingUrl(card.answer || card.hanzi)} target="_blank" rel="noopener"><Brush size={17} />Luyện viết</Link>}
           {card.item_type === 'word' && <EditKnowledgeButton kind="word" id={card.item_id} onSaved={onWordSaved} />}
           {card.item_type === 'pattern' && <EditKnowledgeButton kind="pattern" id={card.item_id} onSaved={onPatternSaved} />}
           {card.sentence_id !== null && <EditKnowledgeButton kind="sentence" id={card.sentence_id} onSaved={onSentenceSaved} />}
@@ -393,7 +410,7 @@ function ExampleSentences({ card, pinyinOverride, onSentenceSaved }: {
   const [generated, setGenerated] = useState<Sentence[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const canGenerate = card.item_type === 'word' || card.item_type === 'pattern'
+  const canGenerate = tutorActive() && (card.item_type === 'word' || card.item_type === 'pattern')
   if (card.sentences.length === 0 && !canGenerate) return null
 
   async function generate() {
@@ -430,6 +447,6 @@ function ExampleSentences({ card, pinyinOverride, onSentenceSaved }: {
     </div>}
     <ErrorNotice message={error} />
     {generated.length > 0 && <Notice>Đã lưu câu mới vào kho.</Notice>}
-    {canGenerate && <Button disabled={busy} onClick={() => void generate()}><Sparkles size={18} />{busy ? 'Đang tạo câu…' : 'Tạo câu ví dụ mới (i+1)'}</Button>}
+    {canGenerate && <Button disabled={busy} onClick={() => void generate()}><Sparkles size={18} />{busy ? 'Đang tạo câu…' : 'Tạo câu ví dụ mới'}</Button>}
   </Panel>
 }

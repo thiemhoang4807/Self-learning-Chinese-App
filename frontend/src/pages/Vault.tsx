@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Plus, Search, TreePine } from 'lucide-react'
+import { Lookup } from '../components/Lookup'
+import { writingUrl } from '../lib/hanzi'
+import { Link } from 'react-router-dom'
+import { Brush, Plus, Search, TreePine } from 'lucide-react'
 import { Hanzi, Pinyin, useExperience, WordDefinition } from '../components/Experience'
 import { EditKnowledgeButton } from '../components/KnowledgeEditor'
 import { Button, Empty, ErrorNotice, LevelBadge, Loading, PageTitle, Pager, Panel, Speaker, StatusBadge } from '../components/ui'
@@ -89,8 +92,11 @@ function VaultWords() {
           </div>
           {isOpen && <div className="vault-word-detail">
             <WordDefinition word={word} />
+            {!word.meaning_vi && <Lookup id={word.id} word={word.simplified} saved={updated =>
+              resource.setData(current => current && ({ ...current, items: current.items.map(item => item.id === updated.id ? updated : item) }))} />}
             {word.traditional && word.traditional !== word.simplified && <div className="detail-line"><strong>Phồn thể</strong><Hanzi text={word.traditional} /></div>}
             <div className="actions">
+              <Link to={writingUrl(word.simplified)} className="button"><Brush size={18} />Luyện viết</Link>
               {!status && <Button disabled={queueing !== null} onClick={() => void add(word)}><Plus size={18} />Thêm vào hàng đợi ôn</Button>}
               <EditKnowledgeButton kind="word" id={word.id} onSaved={updated => {
                 setQueued(current => current.filter(id => id !== updated.id))

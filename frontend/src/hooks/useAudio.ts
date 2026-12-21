@@ -19,7 +19,7 @@ export function useAudio() {
     active.current = null
   }, [])
 
-  const play = useCallback((text: string, rate = 1, onEnded?: () => void) => {
+  const play = useCallback((text: string, rate = 1, onEnded?: (error?: string) => void) => {
     stop()
     setError('')
     const request = { cancel: () => {} }
@@ -36,7 +36,7 @@ export function useAudio() {
         active.current = null
         setPlaying(false)
         setError(message ?? '')
-        onEnded?.()
+        onEnded?.(message)
       },
     })
   }, [stop])

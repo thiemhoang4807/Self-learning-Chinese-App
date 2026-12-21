@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { record } from '../lib/activity'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AudioLines, Check, Headphones, Pause, Play, Repeat2, SkipBack, SkipForward } from 'lucide-react'
 import { Hanzi, Pinyin } from '../components/Experience'
@@ -30,6 +31,7 @@ export function Passive() {
 
 function Player({ cards }: { cards: Card[] }) {
   const [index, setIndex] = useState(0)
+  const heard = useRef(new Set<number>())
   const [phase, setPhase] = useState<Phase>('audio')
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
@@ -48,7 +50,13 @@ function Player({ cards }: { cards: Card[] }) {
 
   useEffect(() => {
     if (!playing || phase !== 'audio') return
-    play(currentAudio, rate, () => setPhase('recall'))
+    play(currentAudio, rate, error => {
+      if (!error && !heard.current.has(card.id)) {
+        record('listening')
+        heard.current.add(card.id)
+      }
+      setPhase('recall')
+    })
     return stop
   }, [playing, phase, currentAudio, rate, index, play, stop])
 

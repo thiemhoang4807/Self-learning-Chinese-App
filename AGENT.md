@@ -57,3 +57,10 @@
 - API đã xuất và khôi phục vào PostgreSQL trống 2.511 từ, một nguồn, 13 thẻ và một lượt ôn trong dữ liệu mẫu, sau đó nhập lại và xác nhận giữ nguyên số bản ghi cùng FSRS. Bản dựng Vite hiển thị trạng thái hệ thống và mục sao lưu trong trình duyệt. Kiểm tra download trực tiếp trong trình duyệt bị gián đoạn, còn API tải và nhập JSON đã qua kiểm thử.
 - `docker version` báo thiếu Docker Engine. Kiểm thử dựng ảnh container và phông CJK khi LibreOffice chạy thật cần môi trường có Docker Engine. Kiểm thử gọi Gemini thật cần `GEMINI_API_KEY` hợp lệ.
 - `git push -u origin main` thành công với hai commit triển khai `ca7e56a` và `90dc856`. `git ls-remote origin refs/heads/main` xác nhận commit ứng dụng `90dc856f044bb1c1e12caadfd8c78b9990ec63cd`.
+
+## Self-Chinese Learning · 21/12/2026
+
+- Nhánh `codex/hanzi-studio` thêm trang luyện viết dùng mẫu nét đóng gói cục bộ, trò ghép đôi, mục tiêu ngày, XP, lịch tuần, huy hiệu, giao diện sáng/tối và bố cục di động. Yêu cầu luyện viết hiện tại thay thế giới hạn về viết tay của phiên bản đầu.
+- 506 mục bổ sung có nghĩa tiếng Việt cho HSK 1–3. Chạy `python scripts/export_web_catalog.py` bằng môi trường backend để tạo lại danh mục web từ bộ seed trống. Đã xác nhận 1.686 chữ trong danh mục và các chữ gợi ý đều có mẫu nét.
+- `npm run build` trong frontend dành cho FastAPI. `npm run build:web` dùng FSRS và IndexedDB theo trình duyệt. Vercel dùng Root Directory `frontend`, có hai hàm cho giọng đọc và gia sư. Có thể chạy `vercel deploy --prod --archive=tgz` từ gốc repo đã liên kết. Không đưa tệp môi trường hoặc dữ liệu cá nhân vào mã nguồn.
+- Production https://self-chinese-learning.vercel.app đã chạy từ mã nguồn cục bộ. Đã kiểm thử 35 ca Python và 16 ca frontend, cả hai bản build, cú pháp service worker, luồng chuột, mô phỏng cảm ứng, điều hướng trực tiếp, 6 chế độ ôn, bài ghép đôi, nhập và sao lưu web. Đã kiểm tra MP3, đăng nhập và khóa lại Gemini, chấm dịch, tra nghĩa và trích từ văn bản. Chưa kiểm thử camera, PDF thực và thiết bị cảm ứng vật lý trên Vercel.
