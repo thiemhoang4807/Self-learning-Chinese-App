@@ -1,3 +1,4 @@
+import { scoped } from '../lib/profile'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BookOpenText, Plus, X } from 'lucide-react'
@@ -16,7 +17,8 @@ interface ReaderSelection {
 
 export function Reader() {
   const { preferences, notify } = useExperience()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => sessionStorage.getItem(scoped('study-reading')) || '')
+  useEffect(() => { sessionStorage.setItem(scoped('study-reading'), text) }, [text])
   const [tokens, setTokens] = useState<ReaderToken[]>([])
   const [reading, setReading] = useState(false)
   const [readError, setReadError] = useState('')
@@ -150,7 +152,10 @@ export function Reader() {
             onChange={event => setText(event.target.value)} placeholder="Dán đoạn văn bạn muốn đọc" />
         </label>
         <div className="actions"><Button type="submit" variant="primary" disabled={reading || !text.trim()}><BookOpenText size={18} />
-          {reading ? 'Đang tách từ…' : 'Mở đoạn đọc'}</Button></div>
+          {reading ? 'Đang tách từ…' : 'Mở đoạn đọc'}</Button>
+            {!text && <Button onClick={() => setText('今天是星期六。我和朋友去公园。天气很好，我们一起喝茶、聊天。')}>Thử đoạn mẫu</Button>}
+            {text && <Button variant="quiet" disabled={reading} onClick={() => { setText(''); setTokens([]); setReadError('') }}>Xóa đoạn</Button>}
+          </div>
       </form>
       <ErrorNotice message={readError} />
     </Panel>

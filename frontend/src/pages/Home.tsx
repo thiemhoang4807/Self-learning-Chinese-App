@@ -1,10 +1,17 @@
+import { learner } from '../lib/profile'
+import { drills, drillLink, Resume, Art } from '../components/PracticeNav'
+import { modes } from '../lib/practice'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AudioLines, BookOpenText, Brain, Headphones, Layers3, Shuffle, Target, Zap } from 'lucide-react'
+import { ArrowRight, Brush, ChevronRight, Gamepad2, Headphones, Play, SlidersHorizontal, Sun, Sparkles } from 'lucide-react'
 import { useResource } from '../hooks/useResource'
+import { useJournal } from '../hooks/useJournal'
 import { withQuery } from '../lib/api'
-import type { Dashboard, Pace, Source } from '../types'
-import { Empty, ErrorNotice, Loading, Panel } from '../components/ui'
+import { daily, writingUrl } from '../lib/hanzi'
+import type { Pace, Source } from '../types'
+import { Button, ErrorNotice, Panel, Speaker } from '../components/ui'
+import { Modal } from '../components/Modal'
+import { Goals } from '../components/Goals'
 
 export function PaceNote({ pace }: { pace: Pace }) {
   if (pace.remaining === 0) return <p>Bạn đã phủ hết vốn từ mục tiêu HSK 1–5.</p>
@@ -14,64 +21,76 @@ export function PaceNote({ pace }: { pace: Pace }) {
   return <p>Với nhịp học 7 ngày gần nhất (~{velocity} từ/ngày), dự kiến phủ xong HSK 5 vào tháng {Number(match[2])}/{match[1]}.</p>
 }
 
-const drills = [
-  { mode: 'flashcard', label: 'Nhận diện mặt chữ', icon: Brain },
-  { mode: 'listening', label: 'Nghe chay', icon: AudioLines },
-  { mode: 'cloze', label: 'Điền từ', icon: Layers3 },
-  { mode: 'reorder', label: 'Xếp từ thành câu', icon: Shuffle },
-  { mode: 'reverse', label: 'Dịch Việt sang Trung', icon: BookOpenText },
-] as const
 
 export function Home() {
-  const dashboard = useResource<Dashboard>('/dashboard')
+  const [options, setOptions] = useState(false)
+  const { date, today, goal } = useJournal()
+  const [char, sound, meaning] = daily(date)
+  const label = date.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })
+  return <div className="dashboard">
+    <section className="welcome">
+      <div className="welcome-copy">
+        <div className="date-label"><Sun size={19} fill="#ffca38" color="#e9a419" />{label}</div>
+        <h1><span lang="zh-Hans">你好</span>, {learner && learner.length <= 12 ? learner : 'bạn ơi'}!</h1>
+        <p>{today >= goal ? 'Đã đạt mục tiêu. Chơi thêm một ván nhé?' : 'Cùng mình học tiếng Trung một chút nhé!'}</p>
+        <div className="actions">
+          <Link className="button start" to="/hoc?size=8"><Play size={18} fill="currentColor" />Học nhanh 2 phút</Link>
+          <Link className="button lazy" to="/nghe?size=10"><Headphones size={20} />Học lười</Link>
+        </div>
+      </div>
+    </section>
+    <div className="home-columns">
+      <section className="practice">
+        <div className="split"><h2>Góc luyện tập</h2>
+          <Button variant="quiet" onClick={() => setOptions(true)}><SlidersHorizontal size={16} />Tùy chỉnh buổi ôn</Button>
+        </div>
+        <Resume />
+        <div className="activities">{drills.map(([label, desc, mode], i) =>
+          <Link key={mode} className={'activity activity-' + i} to={drillLink(mode)}>
+            <Art index={i} />
+            <div><h3>{label}</h3><p>{desc}</p></div><ChevronRight size={18} />
+          </Link>)}
+        </div>
+        <Link className="mobile-listen" to="/nghe?size=10"><Headphones size={19} />Học lười · Nghe tự động <ChevronRight size={17} /></Link>
+        <Link className="match-invite" to="/ghep-doi">
+          <Gamepad2 size={36} /><div><h3>Thử thách ghép đôi</h3><p>Ghép 5 từ với nghĩa tiếng Việt để nhận 15 XP.</p></div>
+          <span>Chơi ngay <ArrowRight size={17} /></span>
+        </Link>
+      </section>
+      <aside className="day-stack">
+        <Goals />
+        <Panel className="daily-glyph">
+          <div className="split"><h2><Sparkles size={20} fill="#ffd464" color="#eea81e" />Chữ của ngày</h2><Speaker text={char} /></div>
+          <div className="day-word"><span lang="zh-Hans">{char}</span><div><b>{sound}</b><p>{meaning}</p>
+            <Link to={writingUrl(char)}><Brush size={16} />Tập viết <ArrowRight size={15} /></Link></div>
+          </div>
+        </Panel>
+      </aside>
+    </div>
+    {options && <SessionOptions close={() => setOptions(false)} />}
+  </div>
+}
+
+function SessionOptions({ close }: { close: () => void }) {
   const sources = useResource<Source[]>('/ingestion/sources')
   const [source, setSource] = useState('')
   const [level, setLevel] = useState('')
-  const [size, setSize] = useState(10)
-
-  return <div className="page-stack">
-    <section className="hero">
-      <div className="hero-copy">
-        <h1>Học hôm nay</h1>
-        <p>Một lượt ôn vừa sức để nhớ thêm vài từ tiếng Trung.</p>
-        <Link className="button button-hero" to="/hoc?size=8"><Zap size={20} />Học nhanh 2 phút</Link>
-      </div>
-      <span className="hero-character" lang="zh-Hans" aria-hidden="true">学</span>
-    </section>
-
-    <div className="home-grid">
-      <Panel title="Luyện theo cách bạn thích">
-        <div className="drill-links">
-          {drills.map(({ mode, label, icon: Icon }) => <Link key={mode} to={withQuery('/hoc', { size: 10, mode })} className="drill-link">
-            <span className="feature-icon"><Icon size={20} /></span><span>{label}</span>
-          </Link>)}
-        </div>
-      </Panel>
+  const [size, setSize] = useState(8)
+  const [mode, setMode] = useState('mixed')
+  const supportsSource = ['flashcard','cloze','listening','mixed'].includes(mode)
+  return <Modal title="Tùy chỉnh buổi ôn" busy={false} onClose={close}>
       <div className="page-stack">
-        <Panel className="passive-promo">
-          <span className="feature-icon feature-icon-blue"><Headphones size={21} /></span>
-          <h2>Chế độ Học Lười</h2>
-          <p>Nghe, nhẩm nghĩa, rồi để ứng dụng tự chuyển thẻ.</p>
-          <Link className="button button-secondary" to="/nghe?size=10">Bắt đầu nghe</Link>
-        </Panel>
-        <Panel>
-          <div className="section-heading"><Target size={21} /><h2>Nhịp học HSK</h2></div>
-          {dashboard.loading && <Loading />}
-          <ErrorNotice message={dashboard.error} retry={dashboard.reload} />
-          {dashboard.data && <PaceNote pace={dashboard.data.pace} />}
-          <Link className="text-link" to="/tien-do">Xem tiến độ</Link>
-        </Panel>
-      </div>
-    </div>
-
-    <Panel title="Chọn một buổi ôn">
-      <div className="form-grid session-options">
-        <label>Nguồn tài liệu
+        <label>Dạng bài
+          <select value={mode} onChange={event => setMode(event.target.value)}>
+            {Object.entries(modes).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+          </select>
+        </label>
+        {supportsSource && <label>Nguồn tài liệu
           <select value={source} onChange={event => setSource(event.target.value)}>
             <option value="">Mọi nguồn</option>
             {sources.data?.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
           </select>
-        </label>
+        </label>}
         <label>Cấp độ
           <select value={level} onChange={event => setLevel(event.target.value)}>
             <option value="">Mọi cấp độ</option>
@@ -80,13 +99,13 @@ export function Home() {
         </label>
         <label>Số thẻ
           <select value={size} onChange={event => setSize(Number(event.target.value))}>
-            {[10, 20, 30].map(value => <option key={value} value={value}>{value} thẻ</option>)}
+            {[3, 5, 8, 10, 20, 30].map(value => <option key={value} value={value}>{value} thẻ</option>)}
           </select>
         </label>
-        <Link className="button button-primary" to={withQuery('/hoc', { source_id: source, hsk_level: level, size })}>Bắt đầu ôn</Link>
+        <Link className="button button-primary" to={withQuery('/hoc', { mode, size, source_id: supportsSource ? source : '', hsk_level: level })}>Bắt đầu ôn</Link>
       </div>
       <ErrorNotice message={sources.error} retry={sources.reload} />
-      {sources.data?.length === 0 && <Empty>Bạn có thể nạp tài liệu để tạo buổi ôn theo nguồn.</Empty>}
-    </Panel>
-  </div>
+
+    {sources.data?.length === 0 && <Link className="text-link" to="/tai-lieu">Nạp tài liệu để ôn theo nguồn</Link>}
+  </Modal>
 }

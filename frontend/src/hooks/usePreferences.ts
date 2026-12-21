@@ -3,7 +3,9 @@ import type { Preferences } from '../types'
 import { errorMessage } from '../lib/api'
 import { getPreferences, patchPreferences } from '../lib/backup'
 
-const preferenceKey = 'mandarin-study.preferences'
+import { scoped } from '../lib/profile'
+
+const preferenceKey = scoped('mandarin-study.preferences')
 
 function initialPreferences(): Preferences {
   try {

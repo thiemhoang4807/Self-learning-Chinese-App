@@ -6,7 +6,7 @@ export class ApiError extends Error {
   }
 }
 
-interface RequestOptions {
+export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
@@ -14,6 +14,10 @@ interface RequestOptions {
 }
 
 export async function requestApi(path: string, options?: RequestOptions): Promise<Response> {
+  if (import.meta.env?.MODE === 'browser') {
+    const { browserRequest } = await import('../browser/requests')
+    return browserRequest(path, options)
+  }
   const body = options?.body
   const multipart = body instanceof FormData
   let response: Response

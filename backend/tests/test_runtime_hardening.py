@@ -159,6 +159,8 @@ def test_full_hsk_seed_and_health_preserve_existing_study(app_client):
         assert db.scalar(select(func.count()).select_from(ReviewLog)) == 1
         lexical_count = db.scalar(select(func.count()).select_from(Word).where(Word.hsk_level.is_not(None)))
         assert set(dict(catalog_entries())) <= set(db.scalars(select(Word.simplified)))
+        assert not db.scalar(select(Word).where(Word.hsk_level <= 3, Word.meaning_vi == ""))
+        assert db.scalar(select(Word.pinyin).where(Word.simplified == "长")) == "cháng"
     result = client.get("/api/health")
     assert result.status_code == 200
     assert result.json() == {"status": "ok", "database": "ok", "hsk_word_count": lexical_count,

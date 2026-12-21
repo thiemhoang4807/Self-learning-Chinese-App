@@ -4,6 +4,30 @@
 
 Ứng dụng dùng khung **HSK 2.0** theo yêu cầu, với mục tiêu 2.500 mục từ HSK 1–5 và bài viết kiểu câu 99. Chinese Testing International công bố triển khai HSK 3.0 từ ngày 13/12/2026. Bạn có thể đối chiếu thể thức và đề cương của kỳ thi mình đăng ký. [Thông báo của CTI](https://old.chinesetest.cn/gonewcontent.do?flag=kdnew&id=51336883)
 
+## Học trên Vercel
+
+Mở [Self-Chinese Learning](https://self-chinese-learning.vercel.app). Bản web dùng IndexedDB cho kho học và FSRS, localStorage cho XP, lịch luyện viết và mục tiêu. Khi học khách, dữ liệu chỉ ở trình duyệt hiện tại. Trong **Tiến độ → Sao lưu và khôi phục dữ liệu**, có thể tải JSON để giữ một bản riêng. Nhập JSON của phiên bản web sẽ thay thế dữ liệu đang có và xóa các buổi ôn dở. Bản sao lưu PostgreSQL dùng định dạng riêng.
+
+### Học tiếp trên thiết bị khác
+
+- Chọn **Đăng nhập → Chưa có tài khoản? Đăng ký**. Đặt tên đăng nhập và mật khẩu từ 10 ký tự. Giữ dấu chọn sao chép để mang dữ liệu khách vào tài khoản mới. Bản khách vẫn ở máy cũ. Không đăng ký bằng dữ liệu khách của người khác trên máy dùng chung. Hiện chưa có đặt lại mật khẩu qua email.
+- Mở **Tiến độ** để kiểm tra trạng thái. Chờ **Đã đồng bộ**, đăng nhập trên thiết bị kia rồi chọn **Học tiếp**. Nếu đã mở trang ở máy kia, tải lại hoặc chọn **Tài khoản → Đồng bộ ngay**. Chọn **Đăng xuất** khi dùng máy chung.
+- Khi mất mạng, các thay đổi chờ trên máy và được gửi lại sau. Nếu hai thiết bị cùng sửa, chọn bản muốn dùng trong **Tài khoản**. Trình duyệt sẽ tải bản còn lại xuống dưới dạng JSON. Mỗi bản lưu trên máy chủ tối đa 3,5 MB. Mã kích hoạt gia sư là thiết lập riêng trên từng trình duyệt.
+- **Bỏ qua** (phím **S** hoặc **→** khi không gõ) không tính XP hay chấm mức nhớ. Mở **Danh sách** để trở lại câu đã bỏ qua hoặc làm lại riêng nhóm này cuối lượt. **Đổi bài** và nút tạm dừng giữ tối đa 8 buổi thẻ đang học trong 7 ngày, bao gồm câu đang gõ. Các lượt đã chấm vẫn nằm trong lịch ôn. Nháp truyện và đoạn đọc HSK chỉ giữ trong tab hiện tại.
+
+Tài khoản của bản web dùng Vercel Function `/api/account` cùng kho **Vercel Blob private** liên kết riêng với môi trường Production qua `BLOB_READ_WRITE_TOKEN`. Hàm kiểm tra phiên qua cookie HttpOnly, lưu mật khẩu bằng scrypt kèm salt ngẫu nhiên và dùng ETag để phát hiện cập nhật đồng thời. Phiên hết hạn sau 30 ngày. Các thông tin đăng nhập, token và tệp dữ liệu cá nhân phải nằm ngoài Git. Bản FastAPI nội bộ vẫn dùng một người học.
+
+- Trong **Luyện viết**, nhập một chữ hoặc từ, chẳng hạn [你好](https://self-chinese-learning.vercel.app/luyen-viet?chu=你好). Chọn **Xem mẫu** để xem chậm, bấm từng hình nhỏ để xem lại một nét. **Viết theo** chỉ điểm đặt bút và nét tiếp theo. **Tự viết** ẩn chữ mẫu. Dùng chuột hoặc cảm ứng. Mỗi chữ viết hoàn chỉnh được 10 XP.
+- Mục tiêu mặc định 50 XP tương ứng 8 thẻ ôn và 1 lượt viết. Có thể điều chỉnh bằng biểu tượng bút chì. Một ván **Ghép đôi** đạt 15 XP. Lịch học dùng ngày trên thiết bị.
+- **Tiến độ → Gia sư Gemini** nhận mã truy cập riêng của chủ trang. Khóa Google chỉ đặt ở máy chủ. Phiên mở khóa dùng cookie HttpOnly hạn 30 ngày. Chọn **Khóa lại** trên thiết bị dùng chung. Chức năng AI gửi bài hoặc tài liệu đã chọn đến Google. Phát âm gửi phần chữ cần đọc tới dịch vụ TTS và có phương án dự phòng bằng giọng thiết bị.
+- Bản web đọc văn bản, TXT và CSV (mỗi dòng có thể ghi `苹果,quả táo`). Khi bật Gemini, web có thể trích tối đa 30 từ từ văn bản, ảnh hoặc PDF nhỏ hơn 3 MB và hỗ trợ chấm bài, ví dụ, cặp từ và gợi ý nghĩa. Nếu chưa mở khóa, bài dịch so với câu mẫu và bài viết chỉ đếm từ mục tiêu. Dùng bản máy chủ riêng bên dưới để nạp Word, Excel, PowerPoint, tài liệu dài và lưu lịch ôn tập trung.
+
+### Cấu hình và dữ liệu
+
+Trong Vercel đặt thư mục gốc là `frontend`, build bằng `npm run build:web`, đầu ra `dist`. Hai biến bí mật Production cho gia sư là `GEMINI_API_KEY` và `HOC_TRUNG_ACCESS_CODE` (mã ngẫu nhiên riêng ít nhất 16 ký tự). Tùy chọn `GEMINI_MODEL` mặc định là `gemini-3.5-flash-lite`. Sau khi đổi các biến, triển khai lại. Để chạy thử giao diện độc lập trong `frontend` dùng `npm ci`, `npm run build:web`, `npm run preview`. Vite preview chuyển các đường dẫn API tới máy chủ cục bộ. Để chạy các hàm tài khoản, AI và TTS của bản web cần Vercel Functions.
+
+Chạy `python scripts/export_web_catalog.py` từ gốc dự án bằng môi trường Python đã cài thư viện backend khi sửa seed. Script tạo SQLite mới trong bộ nhớ và xuất danh mục công khai `frontend/src/browser/catalog.json`. Danh mục có nghĩa tiếng Việt cho HSK 1–3, một phần HSK 4–5 và từ bổ sung. Dữ liệu nét của [Hanzi Writer](https://hanziwriter.org/) do Make Me a Hanzi cung cấp theo [Arphic Public License](https://self-chinese-learning.vercel.app/strokes-v2/ARPHICPL.TXT). Bước prebuild chia 9.574 chữ thành 256 tệp để tải theo nhu cầu.
+
 ## Chạy bằng Docker Compose
 
 Cần Docker với Compose v2. Mở terminal ở thư mục gốc của dự án.

@@ -165,8 +165,16 @@ def seed_database(session: Session, *, full_hsk: bool = False) -> None:
     _seed_patterns(session, words)
     _seed_confusables(session, words)
     if full_hsk:
-        existing = set(session.scalars(select(Word.simplified)))
+        meanings = dict(_rows("meanings_vi"))
+        readings = dict(_rows("readings"))
+        existing = {word.simplified: word for word in session.scalars(select(Word))}
+        for name, meaning in meanings.items():
+            if name in existing and not existing[name].meaning_vi:
+                existing[name].meaning_vi = meaning
+                if name in readings and existing[name].pinyin == _pinyin(name):
+                    existing[name].pinyin = readings[name]
         import_words(session, (
-            {"simplified": name, "hsk_level": level}
+            {"simplified": name, "hsk_level": level, "meaning_vi": meanings.get(name, ""),
+             "pinyin": readings.get(name, "")}
             for name, level in catalog_entries() if name not in existing
         ))

@@ -29,3 +29,6 @@ Desktop.ini
 backups/
 *.dump
 chinese-study-backup-*.json
+
+.vercel/
+frontend/public/strokes-v2/

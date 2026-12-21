@@ -1,3 +1,6 @@
+import { Account } from '../components/Account'
+import { browserEdition } from '../lib/tutor'
+import { Tutor } from '../components/Tutor'
 import { useState } from 'react'
 import { Flame, Plus, Settings2, Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -7,6 +10,7 @@ import { Button, Empty, ErrorNotice, Loading, PageTitle, Pager, Panel, StatusBad
 import { useResource } from '../hooks/useResource'
 import { api, errorMessage, queueItems, withQuery } from '../lib/api'
 import type { Dashboard, Health, HskLevel, PageResult, Word } from '../types'
+import { Milestones } from '../components/Goals'
 import { PaceNote } from './Home'
 
 const gapPageSize = 24
@@ -16,7 +20,9 @@ export function Progress() {
   const resource = useResource<Dashboard>('/dashboard')
   const [level, setLevel] = useState<number | null>(null)
   return <div className="page-stack">
-    <PageTitle title="Tiến độ HSK" />
+    <PageTitle title="Tiến độ học tập" />
+    {browserEdition && <Account panel />}
+    <Milestones />
     {resource.loading && <Loading />}
     <ErrorNotice message={resource.error} retry={resource.reload} />
     {resource.data && <>
@@ -144,6 +150,7 @@ function PreferencesPanel({ onRestored }: { onRestored: () => void }) {
     </div>
     <ErrorNotice message={preferenceError && 'Chưa đồng bộ được cài đặt. ' + preferenceError}
       retry={() => { void flushPreferences().catch(() => {}) }} />
+    {browserEdition ? <Tutor /> : <>
     <div className="setting-row">
       <div><h3>Cơ sở dữ liệu</h3>
         {resource.data && <p>
@@ -168,7 +175,7 @@ function PreferencesPanel({ onRestored }: { onRestored: () => void }) {
       {checking ? 'Đang kiểm tra…' : 'Kiểm tra Gemini'}
     </Button>}
     {geminiCheck && <p role="status">{geminiCheck}</p>}
-    <ErrorNotice message={geminiError} />
+    <ErrorNotice message={geminiError} /></>}
   </Panel>
     <BackupPanel onRestored={() => { onRestored(); resource.reload() }} />
   </>

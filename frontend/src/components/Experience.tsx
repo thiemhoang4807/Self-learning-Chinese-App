@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Plus, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useJournal } from '../hooks/useJournal'
+import { writingUrl } from '../lib/hanzi'
+import { Brush, Plus, X } from 'lucide-react'
 import { errorMessage, queueItems } from '../lib/api'
 import { useResource } from '../hooks/useResource'
 import { usePreferences } from '../hooks/usePreferences'
@@ -31,6 +34,17 @@ export function ExperienceProvider({ children }: { children: ReactNode }) {
     setNotice(message)
     timer.current = setTimeout(() => setNotice(''), 3800)
   }, [])
+
+  const { today, goal, level, key } = useJournal()
+  const last = useRef({today,goal,level,key})
+  useEffect(() => {
+    const before = last.current
+    if (key === before.key && before.goal === goal && today > before.today) {
+      if (level > before.level) notify('Bạn đã lên cấp ' + level + '! Giỏi lắm!')
+      else if (today >= goal && before.today < goal) notify('Đạt mục tiêu ' + goal + ' XP hôm nay rồi! 太棒了！')
+    }
+    last.current = {today, goal, level, key}
+  },[goal,key,level,notify,today])
 
   return <ExperienceContext.Provider value={{
     ...preferences,
@@ -123,6 +137,7 @@ function CharacterDrawer({ character, close }: { character: string; close: () =>
       <div className="drawer-glyph">
         <Hanzi text={character} linked={false} />
         <Speaker text={character} />
+        <Link to={writingUrl(character)} onClick={close} className="button button-primary write-link"><Brush size={18} />Luyện viết</Link>
       </div>
       {resource.loading && <Loading />}
       <ErrorNotice message={resource.error} retry={resource.reload} />
